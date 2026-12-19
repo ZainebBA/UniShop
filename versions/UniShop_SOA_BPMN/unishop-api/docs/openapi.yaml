@@ -1,0 +1,226 @@
+openapi: 3.0.3
+info:
+  title: UniShop API
+  version: 2.0.0
+  description: API REST de la boutique pédagogique UniShop (Servlets / JDBC / MySQL).
+servers:
+  - url: http://localhost:8080/UniShop/api
+tags:
+  - name: Santé
+  - name: Produits
+  - name: Catégories
+  - name: Commandes
+
+paths:
+  /health:
+    get:
+      tags: [Santé]
+      summary: État de l'application et de la base
+      responses:
+        '200': { description: Application et base disponibles, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+        '503': { description: Base indisponible, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+
+  /produits:
+    get:
+      tags: [Produits]
+      summary: Lister ou rechercher les produits
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string }, description: Terme cherché dans le nom ou la catégorie }
+        - { name: categorie, in: query, required: false, schema: { type: string }, description: Catégorie exacte }
+      responses:
+        '200': { description: Liste triée par nom, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Produit' } } } } }
+    post:
+      tags: [Produits]
+      summary: Créer un produit
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProduitRequest' } } } }
+      responses:
+        '201':
+          description: Produit créé
+          headers: { Location: { schema: { type: string, format: uri } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Produit' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/Error' }
+
+  /produits/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Produits]
+      summary: Détail d'un produit
+      responses:
+        '200': { description: Produit, content: { application/json: { schema: { $ref: '#/components/schemas/Produit' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Produits]
+      summary: Modifier un produit
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProduitRequest' } } } }
+      responses:
+        '200': { description: Produit modifié, content: { application/json: { schema: { $ref: '#/components/schemas/Produit' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Produits]
+      summary: Supprimer un produit
+      responses:
+        '204': { description: Supprimé }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /categories:
+    get:
+      tags: [Catégories]
+      summary: Catégories distinctes
+      responses:
+        '200': { description: Liste triée, content: { application/json: { schema: { type: array, items: { type: string } } } } }
+
+  /categories/{nom}/produits:
+    get:
+      tags: [Catégories]
+      summary: Produits d'une catégorie
+      parameters:
+        - { name: nom, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Produits, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Produit' } } } } }
+
+  /commandes:
+    get:
+      tags: [Commandes]
+      summary: Lister les commandes (les plus récentes d'abord)
+      parameters:
+        - { name: email, in: query, required: false, schema: { type: string, format: email } }
+      responses:
+        '200': { description: Commandes, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Commande' } } } } }
+    post:
+      tags: [Commandes]
+      summary: Passer une commande (transactionnelle)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CommandeRequest' } } } }
+      responses:
+        '201':
+          description: Commande enregistrée
+          headers: { Location: { schema: { type: string, format: uri } } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Commande' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /commandes/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Commandes]
+      summary: Détail d'une commande
+      responses:
+        '200': { description: Commande, content: { application/json: { schema: { $ref: '#/components/schemas/Commande' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Commandes]
+      summary: Changer le statut
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [statut], properties: { statut: { $ref: '#/components/schemas/Statut' } } } } }
+      responses:
+        '200': { description: Commande mise à jour, content: { application/json: { schema: { $ref: '#/components/schemas/Commande' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /commandes/{id}/annulation:
+    post:
+      tags: [Commandes]
+      summary: Annuler une commande et restituer le stock
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Commande annulée, content: { application/json: { schema: { $ref: '#/components/schemas/Commande' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  schemas:
+    Produit:
+      type: object
+      properties:
+        id: { type: integer, example: 2 }
+        nom: { type: string, example: Souris sans fil }
+        description: { type: string, nullable: true }
+        prix: { type: number, example: 49.90 }
+        categorie: { type: string, example: Accessoires }
+        stock: { type: integer, example: 40 }
+    ProduitRequest:
+      type: object
+      required: [nom, prix, categorie]
+      additionalProperties: false
+      properties:
+        nom: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        prix: { type: number, minimum: 0 }
+        categorie: { type: string, maxLength: 80 }
+        stock: { type: integer, minimum: 0, default: 0 }
+    Statut:
+      type: string
+      enum: [EN_ATTENTE, VALIDEE, EXPEDIEE, LIVREE, ANNULEE]
+    Client:
+      type: object
+      properties:
+        id: { type: integer }
+        nom: { type: string }
+        email: { type: string, format: email }
+    LigneCommande:
+      type: object
+      properties:
+        produitId: { type: integer }
+        produitNom: { type: string }
+        quantite: { type: integer }
+        prixUnitaire: { type: number }
+        sousTotal: { type: number }
+    Commande:
+      type: object
+      properties:
+        id: { type: integer }
+        client: { $ref: '#/components/schemas/Client' }
+        dateCommande: { type: string, format: date-time }
+        statut: { $ref: '#/components/schemas/Statut' }
+        montantTotal: { type: number }
+        lignes: { type: array, items: { $ref: '#/components/schemas/LigneCommande' } }
+    CommandeRequest:
+      type: object
+      required: [client, lignes]
+      additionalProperties: false
+      properties:
+        client:
+          type: object
+          required: [nom, email]
+          properties:
+            nom: { type: string, maxLength: 120 }
+            email: { type: string, format: email, maxLength: 180 }
+        lignes:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required: [produitId, quantite]
+            properties:
+              produitId: { type: integer, minimum: 1 }
+              quantite: { type: integer, minimum: 1, maximum: 1000 }
+    Health:
+      type: object
+      properties:
+        status: { type: string, enum: [UP, DOWN] }
+        database: { type: string, enum: [UP, DOWN] }
+        timestamp: { type: string, format: date-time }
+    ApiError:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+        details: { type: object, additionalProperties: { type: string } }
+  responses:
+    BadRequest: { description: Requête invalide, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+    NotFound: { description: Ressource introuvable, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+    Conflict: { description: Règle métier violée, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+    Error: { description: Erreur, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }

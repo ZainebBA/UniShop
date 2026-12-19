@@ -1,0 +1,23 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: bus-evenements
+  artemis:
+    mode: embedded
+    embedded:
+      enabled: true
+      # Messages conservés sur disque : un événement publié n'est pas perdu
+      # si un abonné est arrêté ou si le broker redémarre.
+      persistent: true
+      data-directory: ./data/artemis
+
+bus:
+  port-tcp: 61616
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

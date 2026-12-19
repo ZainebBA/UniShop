@@ -1,0 +1,12 @@
+<div class="products">
+  <c:forEach var="p" items="${produits}">
+    <article class="product">
+      <span class="category"><c:out value="${p.categorie}"/></span>
+      <h2><c:out value="${p.nom}"/></h2>
+      <p><c:out value="${p.description}"/></p>
+      <p class="price"><c:out value="${p.prix}"/> TND</p>
+      <p>Stock : <c:out value="${p.stock}"/></p>
+      <a class="button" href="${ctx}/produit?id=${p.id}">Voir le produit</a>
+    </article>
+  </c:forEach>
+</div>

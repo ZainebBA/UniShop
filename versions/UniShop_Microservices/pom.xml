@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Agrégateur de CONSTRUCTION uniquement : « mvn package » construit les 6 jars d'un coup.
+     Il n'y a AUCUNE dépendance entre modules : chaque microservice reste autonome. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>tn.unishop</groupId>
+  <artifactId>unishop-microservices</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+  <name>UniShop - Microservices (construction)</name>
+  <modules>
+    <module>bus-evenements</module>
+    <module>service-catalogue</module>
+    <module>service-client</module>
+    <module>service-commande</module>
+    <module>service-notification</module>
+    <module>passerelle-api</module>
+  </modules>
+</project>

@@ -1,0 +1,38 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: passerelle-api
+
+# ---- Table de routage : préfixe public → microservice propriétaire
+passerelle:
+  delai-ms: 10000
+  bus: ${BUS_HTTP_URL:http://localhost:8090}
+  routes:
+    - service: service-catalogue
+      url: ${CATALOGUE_URL:http://localhost:8101}
+      prefixes: [/api/produits, /api/categories]
+    - service: service-client
+      url: ${CLIENT_URL:http://localhost:8102}
+      prefixes: [/api/clients]
+    - service: service-commande
+      url: ${COMMANDE_URL:http://localhost:8103}
+      prefixes: [/api/commandes]
+    - service: service-notification
+      url: ${NOTIFICATION_URL:http://localhost:8104}
+      prefixes: [/api/notifications]
+  # API réservées aux échanges entre services : jamais exposées par la passerelle
+  chemins-internes:
+    - /api/stock
+    - /api/clients/identification
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  pattern:
+    level: "%5p [passerelle-api,%X{cid:-}]"

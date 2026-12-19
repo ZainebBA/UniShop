@@ -1,0 +1,37 @@
+server:
+  port: 8102
+
+spring:
+  application:
+    name: service-client
+  # ---- Base de données PRIVÉE du service (aucun autre service n'y accède)
+  datasource:
+    url: jdbc:h2:mem:clients;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create
+    open-in-view: false
+  h2:
+    console:
+      enabled: true          # http://localhost:8102/h2-console (jdbc:h2:mem:clients)
+  # ---- Bus d'événements
+  artemis:
+    mode: native
+    broker-url: ${BUS_URL:tcp://localhost:61616}
+  jms:
+    pub-sub-domain: true      # les destinations sont des topics (publication / abonnement)
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  pattern:
+    level: "%5p [service-client,%X{cid:-}]"

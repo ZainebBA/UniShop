@@ -1,0 +1,47 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: orchestrateur-bpmn
+  datasource:
+    # Base du moteur BPMN (fichier H2 local : les instances survivent à un redémarrage)
+    url: jdbc:h2:file:./data/camunda;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  jackson:
+    serialization:
+      indent-output: true
+
+camunda:
+  bpm:
+    admin-user:
+      id: demo
+      password: demo
+      first-name: Admin
+      last-name: Démo
+    filter:
+      create: Toutes les tâches
+    generic-properties:
+      properties:
+        # Les variables métier sont des types simples ou du JSON (pas de sérialisation Java)
+        javaSerializationFormatEnabled: false
+    job-execution:
+      enabled: true
+
+# Adresses des services Web orchestrés (modifiables par variables d'environnement,
+# ex. ORCHESTRATEUR_UNISHOP_API_URL=http://serveur:8080/UniShop/api)
+orchestrateur:
+  unishop-api-url: http://localhost:8080/UniShop/api
+  partenaires-url: http://localhost:8082
+  # Adresse à laquelle les services partenaires rappellent l'orchestrateur
+  url-publique: http://localhost:8081
+  # Au-delà de ce montant (TND), un gestionnaire doit valider la commande
+  seuil-validation: 500
+  # Délai maximal d'attente de la confirmation de livraison (ISO-8601)
+  delai-livraison: P7D
+  timeout-secondes: 10
+
+logging:
+  level:
+    tn.unishop: INFO

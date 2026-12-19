@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniShop - Client de l'API REST</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="produits">UniShop</a>
+  <nav><a href="produits">Catalogue</a><a href="api-client.html">Client API</a><a href="api">API REST</a></nav>
+</header>
+<main>
+  <h1>Client JavaScript de l'API REST</h1>
+  <p>Cette page statique ne passe par aucune Servlet JSP : elle dialogue uniquement avec l'API JSON
+     (<code>fetch</code>). Elle illustre l'échange entre un front-end et les services de UniShop.</p>
+
+  <section class="api-panel">
+    <h2>1. État de l'API</h2>
+    <button id="btn-health">GET /api/health</button>
+    <span id="health"></span>
+  </section>
+
+  <section class="api-panel">
+    <h2>2. Produits</h2>
+    <div class="api-row">
+      <label>Recherche <input id="q" placeholder="ex. souris"></label>
+      <button id="btn-produits">GET /api/produits</button>
+    </div>
+    <table class="lignes">
+      <thead><tr><th>Id</th><th>Nom</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th></th></tr></thead>
+      <tbody id="produits"></tbody>
+    </table>
+  </section>
+
+  <section class="api-panel">
+    <h2>3. Panier et commande</h2>
+    <div class="api-row">
+      <label>Nom <input id="nom" value="Client Démo"></label>
+      <label>E-mail <input id="email" type="email" value="demo@unishop.tn"></label>
+      <button id="btn-commander">POST /api/commandes</button>
+    </div>
+    <p>Panier : <span id="panier">vide</span></p>
+  </section>
+
+  <section class="api-panel">
+    <h2>4. Commandes</h2>
+    <button id="btn-commandes">GET /api/commandes</button>
+    <table class="lignes">
+      <thead><tr><th>Id</th><th>Client</th><th>Statut</th><th>Total</th><th></th></tr></thead>
+      <tbody id="commandes"></tbody>
+    </table>
+  </section>
+
+  <section class="api-panel">
+    <h2>Dernier échange HTTP</h2>
+    <pre id="journal">—</pre>
+  </section>
+</main>
+<footer>UniShop — client de démonstration de l'API REST</footer>
+
+<script>
+  // Base de l'API calculée à partir de l'URL de la page (fonctionne quel que soit le contexte Tomcat).
+  const API = new URL('api', document.baseURI).href;
+  const panier = new Map(); // produitId -> {nom, quantite}
+
+  async function appeler(methode, chemin, corps) {
+    const options = { method: methode, headers: { 'Accept': 'application/json' } };
+    if (corps !== undefined) {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(corps);
+    }
+    const reponse = await fetch(API + chemin, options);
+    const texte = await reponse.text();
+    const donnees = texte ? JSON.parse(texte) : null;
+    document.getElementById('journal').textContent =
+      methode + ' ' + API + chemin + (corps ? '\n' + JSON.stringify(corps, null, 2) : '') +
+      '\n\n→ HTTP ' + reponse.status + '\n' + (texte || '(pas de corps)');
+    return { status: reponse.status, ok: reponse.ok, donnees };
+  }
+
+  function cellule(ligne, texte) {
+    const td = document.createElement('td');
+    td.textContent = texte; // textContent : aucune injection HTML possible
+    ligne.appendChild(td);
+    return td;
+  }
+
+  function bouton(parent, libelle, action) {
+    const b = document.createElement('button');
+    b.textContent = libelle;
+    b.addEventListener('click', action);
+    parent.appendChild(b);
+  }
+
+  async function chargerSante() {
+    const r = await appeler('GET', '/health');
+    const span = document.getElementById('health');
+    span.textContent = ' ' + (r.donnees ? r.donnees.status : 'inconnu');
+    span.className = r.ok ? 'status-ok' : 'status-ko';
+  }
+
+  async function chargerProduits() {
+    const q = document.getElementById('q').value.trim();
+    const r = await appeler('GET', '/produits' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    const corps = document.getElementById('produits');
+    corps.replaceChildren();
+    (r.donnees || []).forEach(p => {
+      const tr = document.createElement('tr');
+      [p.id, p.nom, p.categorie, p.prix + ' TND', p.stock].forEach(v => cellule(tr, v));
+      bouton(cellule(tr, ''), 'Ajouter au panier', () => {
+        const ligne = panier.get(p.id) || { nom: p.nom, quantite: 0 };
+        ligne.quantite++;
+        panier.set(p.id, ligne);
+        afficherPanier();
+      });
+      corps.appendChild(tr);
+    });
+  }
+
+  function afficherPanier() {
+    document.getElementById('panier').textContent = panier.size === 0 ? 'vide'
+      : [...panier.values()].map(l => l.quantite + ' × ' + l.nom).join(', ');
+  }
+
+  async function commander() {
+    const corps = {
+      client: { nom: document.getElementById('nom').value, email: document.getElementById('email').value },
+      lignes: [...panier.entries()].map(([produitId, l]) => ({ produitId, quantite: l.quantite }))
+    };
+    const r = await appeler('POST', '/commandes', corps);
+    if (r.status === 201) {
+      panier.clear();
+      afficherPanier();
+      await chargerProduits();
+      await chargerCommandes();
+      document.getElementById('journal').scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  async function chargerCommandes() {
+    const r = await appeler('GET', '/commandes');
+    const corps = document.getElementById('commandes');
+    corps.replaceChildren();
+    (r.donnees || []).forEach(c => {
+      const tr = document.createElement('tr');
+      [c.id, c.client.nom + ' <' + c.client.email + '>', c.statut, c.montantTotal + ' TND'].forEach(v => cellule(tr, v));
+      const actions = cellule(tr, '');
+      if (c.statut === 'EN_ATTENTE' || c.statut === 'VALIDEE') {
+        bouton(actions, 'Annuler', async () => {
+          await appeler('POST', '/commandes/' + c.id + '/annulation');
+          await chargerProduits();
+          await chargerCommandes();
+        });
+      }
+      corps.appendChild(tr);
+    });
+  }
+
+  document.getElementById('btn-health').addEventListener('click', chargerSante);
+  document.getElementById('btn-produits').addEventListener('click', chargerProduits);
+  document.getElementById('btn-commander').addEventListener('click', commander);
+  document.getElementById('btn-commandes').addEventListener('click', chargerCommandes);
+  chargerSante().then(chargerProduits);
+</script>
+</body>
+</html>

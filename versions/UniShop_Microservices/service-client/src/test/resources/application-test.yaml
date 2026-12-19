@@ -1,0 +1,5 @@
+# Tests : pas de connexion au bus (les écouteurs JMS ne démarrent pas)
+spring:
+  jms:
+    listener:
+      auto-startup: false

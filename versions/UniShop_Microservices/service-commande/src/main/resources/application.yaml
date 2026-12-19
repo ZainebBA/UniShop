@@ -1,0 +1,48 @@
+server:
+  port: 8103
+
+spring:
+  application:
+    name: service-commande
+  datasource:
+    url: jdbc:h2:mem:commandes;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create
+    open-in-view: false
+  h2:
+    console:
+      enabled: true          # http://localhost:8103/h2-console (jdbc:h2:mem:commandes)
+  artemis:
+    mode: native
+    broker-url: ${BUS_URL:tcp://localhost:61616}
+  jms:
+    pub-sub-domain: true
+
+# ---- Adresses des services appelés en REST (découverte statique)
+services:
+  catalogue:
+    url: ${CATALOGUE_URL:http://localhost:8101}
+  client:
+    url: ${CLIENT_URL:http://localhost:8102}
+  delai-connexion-ms: 2000
+  delai-lecture-ms: 5000
+
+commande:
+  outbox:
+    intervalle-ms: 1000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  pattern:
+    level: "%5p [service-commande,%X{cid:-}]"

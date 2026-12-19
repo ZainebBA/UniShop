@@ -1,0 +1,1064 @@
+{
+  "info": {
+    "_postman_id": "536117b0-0332-4d75-b713-d9a84e3d4b65",
+    "name": "UniShop API REST",
+    "description": "Tests de l'API REST UniShop. Exécuter la collection dans l'ordre (Runner). Variable baseUrl à adapter.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Santé",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"Base UP\", () => pm.expect(pm.response.json().database).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Index de l'API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            }
+          }
+        },
+        {
+          "name": "Route inconnue → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inconnue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inconnue"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Produits",
+      "item": [
+        {
+          "name": "Lister les produits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"Au moins 4 produits\", () => pm.expect(pm.response.json().length).to.be.at.least(4));",
+                  "pm.test(\"En-tête CORS\", () => pm.response.to.have.header(\"Access-Control-Allow-Origin\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rechercher (q=souris)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"Résultats filtrés\", () => pm.response.json().forEach(p => pm.expect((p.nom + p.categorie).toLowerCase()).to.include(\"souris\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits?q=souris",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "souris"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filtrer par catégorie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"Catégorie Accessoires\", () => pm.response.json().forEach(p => pm.expect(p.categorie).to.eql(\"Accessoires\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits?categorie=Accessoires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits"
+              ],
+              "query": [
+                {
+                  "key": "categorie",
+                  "value": "Accessoires"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail produit 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"Champs attendus\", () => pm.expect(pm.response.json()).to.have.all.keys(\"id\",\"nom\",\"description\",\"prix\",\"categorie\",\"stock\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Produit inexistant → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"Format d'erreur\", () => pm.expect(pm.response.json()).to.include.keys(\"timestamp\",\"status\",\"error\",\"message\",\"path\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Identifiant invalide → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits",
+                "abc"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Créer un produit → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"En-tête Location\", () => pm.response.to.have.header(\"Location\"));",
+                  "pm.collectionVariables.set(\"produitId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Clé USB 64 Go\",\n  \"description\": \"Produit créé par Postman\",\n  \"prix\": 35.5,\n  \"categorie\": \"Stockage\",\n  \"stock\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Modifier le produit → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"Nom modifié\", () => pm.expect(pm.response.json().nom).to.eql(\"Clé USB 128 Go\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits/{{produitId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits",
+                "{{produitId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Clé USB 128 Go\",\n  \"description\": \"Produit modifié\",\n  \"prix\": 49.9,\n  \"categorie\": \"Stockage\",\n  \"stock\": 8\n}"
+            }
+          }
+        },
+        {
+          "name": "Création invalide → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"Détails par champ\", () => pm.expect(pm.response.json().details).to.include.keys(\"nom\",\"prix\",\"categorie\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"\",\n  \"prix\": -1,\n  \"categorie\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "JSON mal formé → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": "
+            }
+          }
+        },
+        {
+          "name": "Méthode non permise → 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"En-tête Allow\", () => pm.response.to.have.header(\"Allow\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Catégories",
+      "item": [
+        {
+          "name": "Lister les catégories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Produits de la catégorie Audio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/Audio/produits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "Audio",
+                "produits"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Commandes",
+      "item": [
+        {
+          "name": "Passer une commande → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set(\"commandeId\", c.id);",
+                  "pm.test(\"Statut EN_ATTENTE\", () => pm.expect(c.statut).to.eql(\"EN_ATTENTE\"));",
+                  "pm.test(\"Total = somme des sous-totaux\", () => { const s = c.lignes.reduce((t, l) => t + l.sousTotal, 0); pm.expect(c.montantTotal).to.be.closeTo(s, 0.001); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client\": {\n    \"nom\": \"Client Postman\",\n    \"email\": \"postman@unishop.tn\"\n  },\n  \"lignes\": [\n    {\n      \"produitId\": {{produitId}},\n      \"quantite\": 2\n    },\n    {\n      \"produitId\": 2,\n      \"quantite\": 1\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Détail de la commande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"2 lignes\", () => pm.expect(pm.response.json().lignes.length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes/{{commandeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes",
+                "{{commandeId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Commandes d'un client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes?email=postman@unishop.tn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes"
+              ],
+              "query": [
+                {
+                  "key": "email",
+                  "value": "postman@unishop.tn"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stock insuffisant → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client\": {\n    \"nom\": \"Client Postman\",\n    \"email\": \"postman@unishop.tn\"\n  },\n  \"lignes\": [\n    {\n      \"produitId\": {{produitId}},\n      \"quantite\": 999\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Produit inexistant → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client\": {\n    \"nom\": \"Client Postman\",\n    \"email\": \"postman@unishop.tn\"\n  },\n  \"lignes\": [\n    {\n      \"produitId\": 999999,\n      \"quantite\": 1\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Commande invalide → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"Détails\", () => pm.expect(pm.response.json().details).to.include.keys(\"client.nom\",\"client.email\",\"lignes\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client\": {\n    \"nom\": \"\",\n    \"email\": \"pas-un-email\"\n  },\n  \"lignes\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "Valider la commande → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes/{{commandeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes",
+                "{{commandeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"VALIDEE\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Transition interdite → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes/{{commandeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes",
+                "{{commandeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"LIVREE\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Annuler la commande → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);",
+                  "pm.test(\"ANNULEE\", () => pm.expect(pm.response.json().statut).to.eql(\"ANNULEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes/{{commandeId}}/annulation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes",
+                "{{commandeId}}",
+                "annulation"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Double annulation → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/commandes/{{commandeId}}/annulation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "commandes",
+                "{{commandeId}}",
+                "annulation"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Supprimer un produit commandé → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Réponse JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/produits/{{produitId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produits",
+                "{{produitId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/UniShop/api"
+    },
+    {
+      "key": "produitId",
+      "value": ""
+    },
+    {
+      "key": "commandeId",
+      "value": ""
+    }
+  ]
+}

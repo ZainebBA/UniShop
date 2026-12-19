@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniShop — microservices</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f5f7fb;color:#1f2937}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 4%;background:#17324d;color:#fff}
+  header h1{margin:0;font-size:1.4rem} header small{opacity:.8}
+  main{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;padding:18px 4%}
+  section{background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  h2{margin:0 0 10px;font-size:1.05rem;display:flex;justify-content:space-between;align-items:center}
+  .tag{font-size:.72rem;font-weight:normal;background:#eef2f8;color:#17324d;border-radius:20px;padding:2px 9px}
+  table{width:100%;border-collapse:collapse;font-size:.88rem} th,td{border-bottom:1px solid #e5e7eb;padding:6px 5px;text-align:left;vertical-align:top}
+  th{background:#f3f4f6} button{background:#17324d;color:#fff;border:0;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:.8rem;margin:1px}
+  button.sec{background:#6b7280} button.dang{background:#b42318} input{padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px}
+  .sante{display:flex;flex-wrap:wrap;gap:8px} .pastille{display:flex;align-items:center;gap:6px;background:#f3f4f6;border-radius:20px;padding:4px 10px;font-size:.8rem}
+  .pt{width:10px;height:10px;border-radius:50%;background:#9ca3af} .UP{background:#16a34a} .DOWN{background:#dc2626}
+  pre{background:#0f1b2a;color:#d8e6f7;padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:.78rem;white-space:pre-wrap}
+  .full{grid-column:1/-1} .ligne{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+  .stat{font-weight:bold} .statut{font-size:.75rem;padding:2px 7px;border-radius:10px;background:#e0e7ff}
+  .ANNULEE{background:#fee2e2}.LIVREE{background:#dcfce7}.EXPEDIEE{background:#fef3c7}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>UniShop</h1><small>Interface servie par la passerelle — chaque appel est routé vers un microservice</small></div>
+  <div class="sante" id="sante"></div>
+</header>
+<main>
+  <section>
+    <h2>Catalogue <span class="tag">service-catalogue :8101</span></h2>
+    <div class="ligne"><input id="q" placeholder="Rechercher (nom, catégorie)"><button onclick="chargerProduits()">Rechercher</button></div>
+    <table><thead><tr><th>#</th><th>Produit</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th></th></tr></thead><tbody id="produits"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Panier → commande <span class="tag">service-commande :8103</span></h2>
+    <div class="ligne"><input id="nom" value="Amira Ben Salah" size="16"><input id="email" value="amira@exemple.tn" size="18"></div>
+    <div id="panier">Panier vide</div>
+    <div class="ligne"><button onclick="commander()">Passer la commande</button><button class="sec" onclick="viderPanier()">Vider</button></div>
+    <p style="font-size:.8rem;color:#555">La commande appelle en synchrone service-client (identification) puis service-catalogue (réservation),
+      puis publie <b>CommandeCreee</b> sur le bus.</p>
+  </section>
+
+  <section class="full">
+    <h2>Commandes <span class="tag">service-commande :8103</span></h2>
+    <table><thead><tr><th>N°</th><th>Client</th><th>Lignes</th><th>Total</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="commandes"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Notifications (asynchrones) <span class="tag">service-notification :8104</span></h2>
+    <table><thead><tr><th>Destinataire</th><th>Sujet</th><th>Événement</th></tr></thead><tbody id="notifications"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Clients <span class="tag">service-client :8102</span></h2>
+    <table><thead><tr><th>#</th><th>Client</th><th>Commandes</th><th>Total achats</th></tr></thead><tbody id="clients"></tbody></table>
+    <p style="font-size:.8rem;color:#555">Les statistiques sont mises à jour par les événements CommandeCreee / CommandeAnnulee (cohérence à terme).</p>
+  </section>
+
+  <section class="full">
+    <h2>Dernier échange HTTP <span class="tag">X-Servi-Par · X-Correlation-Id</span></h2>
+    <pre id="journal">—</pre>
+  </section>
+</main>
+<script>
+const panier = new Map();
+const el = id => document.getElementById(id);
+function cell(tr, txt, cls) { const td = document.createElement('td'); const s = document.createElement('span'); s.textContent = txt ?? ''; if (cls) s.className = cls; td.appendChild(s); tr.appendChild(td); return td; }
+function btn(parent, label, action, cls) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = action; parent.appendChild(b); }
+
+async function api(methode, chemin, corps, journaliser = true) {
+  const opt = { method: methode, headers: { 'Accept': 'application/json' } };
+  if (corps !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(corps); }
+  const r = await fetch(chemin, opt);
+  const texte = await r.text();
+  let donnees = null; try { donnees = texte ? JSON.parse(texte) : null; } catch (e) { donnees = texte; }
+  if (journaliser) el('journal').textContent = `${methode} ${chemin}${corps ? '\n' + JSON.stringify(corps, null, 2) : ''}\n\n← HTTP ${r.status}` +
+      `   servi par : ${r.headers.get('X-Servi-Par') || 'passerelle'}   corrélation : ${r.headers.get('X-Correlation-Id') || '-'}\n` + (texte || '');
+  return { status: r.status, ok: r.ok, donnees };
+}
+
+async function sante() {
+  const r = await api('GET', '/passerelle/sante', undefined, false);
+  const zone = el('sante'); zone.replaceChildren();
+  Object.entries(r.donnees.services).forEach(([nom, s]) => {
+    const p = document.createElement('span'); p.className = 'pastille';
+    const pt = document.createElement('span'); pt.className = 'pt ' + (s.statut === 'UP' ? 'UP' : 'DOWN');
+    p.appendChild(pt); p.appendChild(document.createTextNode(nom.replace('service-', '')));
+    p.title = `${s.url} — ${s.statut} (${s.latenceMs} ms)`; zone.appendChild(p);
+  });
+}
+
+async function chargerProduits() {
+  const q = el('q').value.trim();
+  const r = await api('GET', '/api/produits' + (q ? '?q=' + encodeURIComponent(q) : ''), undefined, false);
+  const tb = el('produits'); tb.replaceChildren();
+  if (!r.ok) { const tr = document.createElement('tr'); cell(tr, 'Catalogue indisponible (' + r.status + ')'); tb.appendChild(tr); return; }
+  r.donnees.forEach(p => {
+    const tr = document.createElement('tr');
+    [p.id, p.nom, p.categorie, p.prix + ' TND', p.stock].forEach(v => cell(tr, v));
+    btn(cell(tr, ''), 'Ajouter', () => { const l = panier.get(p.id) || { nom: p.nom, quantite: 0 }; l.quantite++; panier.set(p.id, l); afficherPanier(); });
+    tb.appendChild(tr);
+  });
+}
+function afficherPanier() { el('panier').textContent = panier.size ? [...panier.values()].map(l => l.quantite + ' × ' + l.nom).join(', ') : 'Panier vide'; }
+function viderPanier() { panier.clear(); afficherPanier(); }
+
+async function commander() {
+  const corps = { client: { nom: el('nom').value, email: el('email').value },
+                  lignes: [...panier.entries()].map(([produitId, l]) => ({ produitId, quantite: l.quantite })) };
+  const r = await api('POST', '/api/commandes', corps);
+  if (r.status === 201) viderPanier();
+  rafraichir();
+}
+
+async function chargerCommandes() {
+  const r = await api('GET', '/api/commandes', undefined, false);
+  const tb = el('commandes'); tb.replaceChildren();
+  if (!r.ok) return;
+  r.donnees.forEach(c => {
+    const tr = document.createElement('tr');
+    cell(tr, c.numero); cell(tr, c.clientNom + ' <' + c.clientEmail + '>');
+    cell(tr, c.lignes.map(l => l.quantite + ' × ' + l.produitNom).join(', ')); cell(tr, c.montantTotal + ' TND');
+    cell(tr, c.statut, 'statut ' + c.statut);
+    const a = cell(tr, '');
+    const suivant = { EN_ATTENTE: 'VALIDEE', VALIDEE: 'EXPEDIEE', EXPEDIEE: 'LIVREE' }[c.statut];
+    if (suivant) btn(a, '→ ' + suivant, async () => { await api('PATCH', '/api/commandes/' + c.id, { statut: suivant }); rafraichir(); });
+    if (c.statut === 'EN_ATTENTE' || c.statut === 'VALIDEE') btn(a, 'Annuler', async () => { await api('POST', '/api/commandes/' + c.id + '/annulation'); rafraichir(); }, 'dang');
+    tb.appendChild(tr);
+  });
+}
+
+async function chargerNotifications() {
+  const r = await api('GET', '/api/notifications', undefined, false);
+  const tb = el('notifications'); tb.replaceChildren();
+  if (!r.ok) return;
+  r.donnees.slice(0, 12).forEach(n => { const tr = document.createElement('tr'); cell(tr, n.destinataire); cell(tr, n.sujet); cell(tr, n.typeEvenement); tr.title = n.message; tb.appendChild(tr); });
+}
+
+async function chargerClients() {
+  const r = await api('GET', '/api/clients', undefined, false);
+  const tb = el('clients'); tb.replaceChildren();
+  if (!r.ok) return;
+  r.donnees.forEach(c => { const tr = document.createElement('tr'); cell(tr, c.id); cell(tr, c.nom + ' <' + c.email + '>'); cell(tr, c.nombreCommandes, 'stat'); cell(tr, c.montantTotalAchats + ' TND'); tb.appendChild(tr); });
+}
+
+function rafraichir() { chargerProduits(); chargerCommandes(); chargerNotifications(); chargerClients(); }
+sante(); rafraichir();
+setInterval(() => { sante(); chargerNotifications(); chargerClients(); chargerProduits(); }, 2500);
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+package tn.unishop.catalogue.domaine;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+import java.math.BigDecimal;
+
+/** Quantité réservée d'un produit, avec le prix et le nom figés au moment de la réservation. */
+@Entity
+public class LigneReservation {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(nullable = false)
+    private Long produitId;
+    @Column(nullable = false, length = 120)
+    private String produitNom;
+    @Column(nullable = false)
+    private int quantite;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal prixUnitaire;
+
+    protected LigneReservation() { }
+
+    public LigneReservation(Long produitId, String produitNom, int quantite, BigDecimal prixUnitaire) {
+        this.produitId = produitId;
+        this.produitNom = produitNom;
+        this.quantite = quantite;
+        this.prixUnitaire = prixUnitaire;
+    }
+
+    public Long getProduitId() { return produitId; }
+    public String getProduitNom() { return produitNom; }
+    public int getQuantite() { return quantite; }
+    public BigDecimal getPrixUnitaire() { return prixUnitaire; }
+}

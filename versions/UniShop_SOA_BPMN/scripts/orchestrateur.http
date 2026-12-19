@@ -1,0 +1,51 @@
+### Façade REST de l'orchestrateur BPMN (extension VS Code « REST Client »)
+@orch = http://localhost:8081/api/processus
+
+### Démarrer le processus (petit montant → pas de validation humaine)
+# @name demarrage
+POST {{orch}}/commandes
+Content-Type: application/json
+
+{
+  "client": { "nom": "Amira Ben Salah", "email": "amira@exemple.tn" },
+  "lignes": [ { "produitId": 2, "quantite": 2 } ],
+  "adresseLivraison": "12 rue de Marseille, Tunis",
+  "moyenPaiement": "CARTE_OK",
+  "delaiLivraison": "PT5M"
+}
+
+### Suivre l'instance (étapes franchies, variables, incidents)
+GET {{orch}}/commandes/{{demarrage.response.body.processInstanceId}}
+
+### Démarrer une commande > 500 TND (tâche humaine)
+POST {{orch}}/commandes
+Content-Type: application/json
+
+{
+  "client": { "nom": "Youssef Trabelsi", "email": "youssef@exemple.tn" },
+  "lignes": [ { "produitId": 1, "quantite": 1 } ],
+  "adresseLivraison": "Avenue Habib Bourguiba, Sfax",
+  "moyenPaiement": "CARTE_OK"
+}
+
+### Tâches humaines en attente
+# @name taches
+GET {{orch}}/taches
+
+### Décision du gestionnaire (approuve: true ou false)
+POST {{orch}}/taches/{{taches.response.body.$[0].taskId}}/decision
+Content-Type: application/json
+
+{ "approuve": false, "commentaire": "Adresse de livraison suspecte" }
+
+### Simuler le rappel du transporteur (normalement envoyé par le service Livraison)
+POST {{orch}}/livraisons/confirmation
+Content-Type: application/json
+
+{ "commandeId": 1, "numeroSuivi": "TRK-5001", "dateLivraison": "2026-12-20" }
+
+### Instances récentes
+GET {{orch}}/commandes
+
+### API REST native du moteur Camunda : définitions déployées
+GET http://localhost:8081/engine-rest/process-definition?key=Processus_TraitementCommande

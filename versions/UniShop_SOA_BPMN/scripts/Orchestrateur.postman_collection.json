@@ -1,0 +1,274 @@
+{
+  "info": {
+    "_postman_id": "e0ae8132-452a-4fa8-bdc7-33e8dcf1a303",
+    "name": "UniShop — Orchestrateur BPMN",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Exécuter dans l'ordre avec un délai de 3000 ms entre requêtes (Runner → Delay) : les étapes asynchrones sont traitées par le job executor."
+  },
+  "item": [
+    {
+      "name": "1. Démarrer — petit montant",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{orch}}/commandes"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"client\": {\n    \"nom\": \"Amira Ben Salah\",\n    \"email\": \"amira@exemple.tn\"\n  },\n  \"lignes\": [\n    {\n      \"produitId\": 2,\n      \"quantite\": 2\n    }\n  ],\n  \"adresseLivraison\": \"12 rue de Marseille, Tunis\",\n  \"moyenPaiement\": \"CARTE_OK\",\n  \"delaiLivraison\": \"PT5M\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"202 Accepted\", () => pm.response.to.have.status(202));",
+              "pm.collectionVariables.set(\"pi\", pm.response.json().processInstanceId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Suivre l'instance (attendre ~3 s)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{orch}}/commandes/{{pi}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = pm.response.json();",
+              "pm.test(\"Commande créée et payée\", () => { pm.expect(d.variables.commandeId).to.be.a(\"number\"); pm.expect(d.variables.transactionId).to.match(/^PAY-/); });",
+              "pm.test(\"En attente de la livraison\", () => pm.expect(d.enCours).to.include(\"Attendre la livraison\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Démarrer — montant > seuil",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{orch}}/commandes"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"client\": {\n    \"nom\": \"Amira Ben Salah\",\n    \"email\": \"amira@exemple.tn\"\n  },\n  \"lignes\": [\n    {\n      \"produitId\": 1,\n      \"quantite\": 1\n    }\n  ],\n  \"adresseLivraison\": \"12 rue de Marseille, Tunis\",\n  \"moyenPaiement\": \"CARTE_OK\",\n  \"delaiLivraison\": \"PT5M\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"pi2\", pm.response.json().processInstanceId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Tâches en attente (attendre ~3 s)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{orch}}/taches"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const t = pm.response.json().find(x => x.processInstanceId === pm.collectionVariables.get(\"pi2\"));",
+              "pm.test(\"Tâche de validation créée\", () => pm.expect(t).to.not.be.undefined);",
+              "pm.collectionVariables.set(\"taskId\", t.taskId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Refuser la commande (compensation)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{orch}}/taches/{{taskId}}/decision"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"approuve\": false,\n  \"commentaire\": \"Adresse suspecte\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Vérifier la compensation",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{orch}}/commandes/{{pi2}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = pm.response.json();",
+              "pm.test(\"Terminé par refus\", () => pm.expect(d.etat).to.eql(\"COMPLETED\"));",
+              "pm.test(\"Remboursé puis annulé\", () => { const n = d.etapes.map(e => e.id); pm.expect(n).to.include(\"Task_RembourserPaiement\"); pm.expect(n).to.include(\"Task_AnnulerCommande\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Démarrer — paiement refusé",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{orch}}/commandes"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"client\": {\n    \"nom\": \"Amira Ben Salah\",\n    \"email\": \"amira@exemple.tn\"\n  },\n  \"lignes\": [\n    {\n      \"produitId\": 3,\n      \"quantite\": 1\n    }\n  ],\n  \"adresseLivraison\": \"12 rue de Marseille, Tunis\",\n  \"moyenPaiement\": \"CARTE_REFUSEE\",\n  \"delaiLivraison\": \"PT5M\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"pi3\", pm.response.json().processInstanceId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Vérifier l'annulation (attendre ~3 s)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{orch}}/commandes/{{pi3}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = pm.response.json();",
+              "pm.test(\"Commande annulée\", () => pm.expect(d.variables.statutCommande).to.eql(\"ANNULEE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Requête invalide → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{orch}}/commandes"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"client\": {\n    \"nom\": \"\",\n    \"email\": \"x\"\n  },\n  \"lignes\": []\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "orch",
+      "value": "http://localhost:8081/api/processus"
+    },
+    {
+      "key": "pi",
+      "value": ""
+    },
+    {
+      "key": "pi2",
+      "value": ""
+    },
+    {
+      "key": "pi3",
+      "value": ""
+    },
+    {
+      "key": "taskId",
+      "value": ""
+    }
+  ]
+}

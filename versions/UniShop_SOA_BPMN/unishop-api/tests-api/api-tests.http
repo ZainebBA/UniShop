@@ -1,0 +1,101 @@
+### =====================================================================
+### Requêtes de test de l'API UniShop (extension VS Code « REST Client »)
+### Les variables {{creation...}} et {{commande...}} reprennent les ids des réponses nommées.
+### Exécuter dans l'ordre : les identifiants créés sont réutilisés.
+### =====================================================================
+@baseUrl = http://localhost:8080/UniShop/api
+
+### Santé de l'API (200, {"status":"UP","database":"UP"})
+GET {{baseUrl}}/health
+
+### Index des ressources
+GET {{baseUrl}}
+
+### Liste des produits
+GET {{baseUrl}}/produits
+
+### Recherche par nom ou catégorie
+GET {{baseUrl}}/produits?q=souris
+
+### Filtre par catégorie
+GET {{baseUrl}}/produits?categorie=Accessoires
+
+### Détail d'un produit
+GET {{baseUrl}}/produits/1
+
+### Produit inexistant → 404
+GET {{baseUrl}}/produits/999999
+
+### Créer un produit → 201 + en-tête Location
+# @name creation
+POST {{baseUrl}}/produits
+Content-Type: application/json
+
+{
+  "nom": "Clé USB 64 Go",
+  "description": "Clé USB 3.2",
+  "prix": 35.5,
+  "categorie": "Stockage",
+  "stock": 10
+}
+
+### Modifier le produit créé
+PUT {{baseUrl}}/produits/{{creation.response.body.id}}
+Content-Type: application/json
+
+{
+  "nom": "Clé USB 128 Go",
+  "description": "Clé USB 3.2",
+  "prix": 49.9,
+  "categorie": "Stockage",
+  "stock": 8
+}
+
+### Création invalide → 400 avec détails par champ
+POST {{baseUrl}}/produits
+Content-Type: application/json
+
+{ "nom": "", "prix": -1, "categorie": "" }
+
+### Catégories
+GET {{baseUrl}}/categories
+
+### Produits d'une catégorie
+GET {{baseUrl}}/categories/Audio/produits
+
+### Passer une commande multi-lignes → 201
+# @name commande
+POST {{baseUrl}}/commandes
+Content-Type: application/json
+
+{
+  "client": { "nom": "Amira Ben Salah", "email": "amira@exemple.tn" },
+  "lignes": [
+    { "produitId": 2, "quantite": 3 },
+    { "produitId": 3, "quantite": 1 }
+  ]
+}
+
+### Détail de la commande
+GET {{baseUrl}}/commandes/{{commande.response.body.id}}
+
+### Commandes d'un client
+GET {{baseUrl}}/commandes?email=amira@exemple.tn
+
+### Stock insuffisant → 409 (rien n'est enregistré)
+POST {{baseUrl}}/commandes
+Content-Type: application/json
+
+{
+  "client": { "nom": "Amira Ben Salah", "email": "amira@exemple.tn" },
+  "lignes": [ { "produitId": 4, "quantite": 500 } ]
+}
+
+### Valider la commande → 200
+PATCH {{baseUrl}}/commandes/{{commande.response.body.id}}
+Content-Type: application/json
+
+{ "statut": "VALIDEE" }
+
+### Annuler la commande → 200 (stock restitué)
+POST {{baseUrl}}/commandes/{{commande.response.body.id}}/annulation
